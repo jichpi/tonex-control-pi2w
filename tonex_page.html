@@ -3596,5 +3596,54 @@ main{padding-top:8rem !important}
 })();
 
 </script>
+
+<style id="nonol-fx-unknown">
+/* état "inconnu" des modules après chargement d'un preset (on ne peut pas lire la pédale) */
+.toggle-pill.is-unknown{background:rgb(var(--tx-surface-container-highest)) !important;
+  color:rgb(var(--tx-on-surface-variant)) !important;border:1px dashed rgb(var(--tx-outline)) !important;box-shadow:none !important;}
+.toggle-pill.is-unknown .pill-dot{background:rgb(var(--tx-outline)) !important;}
+.module-controls.fx-unknown{opacity:.55;filter:saturate(.55);}
+</style>
+<script id="nonol-fx-unknown-js">
+(function(){
+  'use strict';
+  var LABEL_UNKNOWN = 'ÉTAT ?';
+  function setUnknown(){
+    document.querySelectorAll('[data-toggle]').forEach(function(pill){
+      pill.classList.remove('bg-primary-container','text-on-primary-container');
+      pill.classList.add('bg-surface-container-highest','text-on-surface-variant','is-unknown');
+      var t=pill.querySelector('.pill-text'); if(t) t.textContent=LABEL_UNKNOWN;
+      var d=pill.querySelector('.pill-dot');
+      if(d){ d.classList.remove('bg-on-primary-container'); d.classList.add('bg-surface-container'); }
+      var modId=pill.getAttribute('data-toggle');
+      var mod=document.getElementById(modId);
+      var c=mod&&mod.querySelector('.module-controls');
+      if(c) c.classList.add('fx-unknown');
+    });
+  }
+  /* dès qu'un preset est chargé (n'importe quel appel /api/pc), les états deviennent inconnus */
+  var origFetch=window.fetch.bind(window);
+  window.fetch=function(input,init){
+    var url=String(typeof input==='string'?input:(input&&input.url)||'');
+    var p=origFetch(input,init);
+    if(url.indexOf('/api/pc')>=0){ setTimeout(setUnknown,250); }
+    return p;
+  };
+  /* au premier appui, le module redevient "connu" */
+  document.addEventListener('click',function(e){
+    var pill=e.target.closest&&e.target.closest('[data-toggle]');
+    if(!pill) return;
+    pill.classList.remove('is-unknown');
+    pill.style.border='';
+    var modId=pill.getAttribute('data-toggle');
+    var mod=document.getElementById(modId);
+    var c=mod&&mod.querySelector('.module-controls');
+    if(c) c.classList.remove('fx-unknown');
+  },true);
+  window.__setFxUnknown=setUnknown;
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){setTimeout(setUnknown,600);});
+  else setTimeout(setUnknown,600);
+})();
+</script>
 </body></html>
 
