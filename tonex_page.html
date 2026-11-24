@@ -2955,16 +2955,9 @@ document.querySelectorAll('.footswitch-pad').forEach(pad=>{
     window.__nonolSWActive=k;
     const a=window.__nonolSWRead()[k];
     if(a&&a.num){
+      /* IMPORTANT : on charge UNIQUEMENT le preset -> la pédale rappelle TOUS ses effets.
+         Les réglages mémorisés ne sont appliqués que sur demande (menu appui long). */
       pc(a.num);
-      if(a.knobs){
-        const m={gain:102,vol:103,pres:106,depth:107,res:108,global:122,bass:23,mid:25,treble:28,m1_x:110,m1_z:111,m2_x:113,m2_z:114,blend:115,gate_thresh:14,gate_rel:16,gate_depth:17,comp_thresh:19,comp_lvl:20,comp_att:21,chorus_rate:35,chorus_depth:36,chorus_lvl:37,delay_time:5,delay_fb:6,delay_mix:8,verb_mix:104};
-        setTimeout(()=>{for(const p_ in a.knobs)if(m[p_])applyKnob(p_,a.knobs[p_],m[p_]);},120);
-        setTimeout(()=>{
-          for(const kk in (a.fx||{})){const tg=document.querySelector('[data-toggle="mod-'+kk+'"]');if(tg){const on=tg.classList.contains('bg-primary-container');if(on!==(a.fx[kk]===true))tg.click();}}
-          for(const sid in (a.types||{})){const sec=document.getElementById(sid);if(!sec)continue;sec.querySelectorAll('button').forEach(b=>{if(b.textContent.trim().toUpperCase().startsWith(a.types[sid])){if(!b.classList.contains('bg-primary'))b.click();}});}
-          if(a.cab){const b=document.querySelector(a.cab==='out'?'#btn-cab-out':'#btn-cab-in');const cur=document.querySelector('#btn-cab-in');const isOut=cur&&!cur.className.includes('bg-primary-container');if((a.cab==='out')!==isOut)b.click();}
-        },260);
-      }
       syncSlotDisplay(a.num, (window.__nonolNames()[String(a.num-1)]||a.name||''));
     } else {const n={'A':1,'B':2,'C':3,'D':4,'E':5,'F':6,'G':7,'H':8,'I':9,'J':10,'K':11,'L':12}[k];if(n){pc(n);syncSlotDisplay(n,window.__nonolNames()[String(n-1)]||'');}}
   });
@@ -2975,6 +2968,19 @@ const f=document.querySelector('footer');
 if(f)f.remove();
 /* expose globals for cross-module bridges */
 window.__nonolPC=pc;window.__nonolCC=cc;
+/* Applique les réglages mémorisés d'un stomp (appelé volontairement depuis le menu) */
+window.__applyStompSnapshot=function(k){
+  const a=window.__nonolSWRead()[k];
+  if(!a||!a.num) return false;
+  const m={gain:102,vol:103,pres:106,depth:107,res:108,global:122,bass:23,mid:25,treble:28,m1_x:110,m1_z:111,m2_x:113,m2_z:114,blend:115,gate_thresh:14,gate_rel:16,gate_depth:17,comp_thresh:19,comp_lvl:20,comp_att:21,chorus_rate:35,chorus_depth:36,chorus_lvl:37,delay_time:5,delay_fb:6,delay_mix:8,verb_mix:104};
+  if(a.knobs){setTimeout(()=>{for(const p_ in a.knobs)if(m[p_])applyKnob(p_,a.knobs[p_],m[p_]);},120);}
+  setTimeout(()=>{
+    for(const kk in (a.fx||{})){const tg=document.querySelector('[data-toggle="mod-'+kk+'"]');if(tg){const on=tg.classList.contains('bg-primary-container');if(on===(a.fx[kk]===true)){}else tg.click();}}
+    for(const sid in (a.types||{})){const sec=document.getElementById(sid);if(!sec)continue;sec.querySelectorAll('button').forEach(b=>{if(b.textContent.trim().toUpperCase().startsWith(a.types[sid])){if(!b.classList.contains('bg-primary'))b.click();}});}
+  },260);
+  return true;
+};
+
 })();
 </script>
 
@@ -2997,6 +3003,7 @@ ov.innerHTML=`
     <span style="font:700 12px 'JetBrains Mono',monospace;color:rgb(var(--tx-secondary))" id="np-title">ASSIGNER</span>
     <span style="display:flex;align-items:center;gap:8px">
       <button id="np-sync" title="Relire les noms sur la pédale" style="background:rgb(var(--tx-surface-container-highest));border:1px solid rgb(var(--tx-outline-variant));color:rgb(var(--tx-secondary));border-radius:8px;padding:6px 10px;font:600 10px 'JetBrains Mono',monospace;cursor:pointer;display:flex;align-items:center;gap:5px">⟳ SYNC</button>
+      <button id="np-apply" title="Envoyer les réglages mémorisés de ce stomp à la pédale" style="background:rgb(var(--tx-primary-container));border:none;color:rgb(var(--tx-on-primary-container));border-radius:8px;padding:6px 10px;font:700 10px 'JetBrains Mono',monospace;cursor:pointer;display:flex;align-items:center;gap:5px">⚙ RÉGLAGES</button>
       <button id="np-close" style="background:none;border:none;color:rgb(var(--tx-on-surface-variant));font-size:18px;cursor:pointer">✕</button>
     </span>
   </div>
@@ -3016,7 +3023,7 @@ document.body.appendChild(ov);
 let curPad=null;
 function openPicker(pad){
   npColor=null;document.querySelectorAll('[data-np-color]').forEach(x=>{x.style.outline='none';x.style.transform='';});
-  curPad=pad;ov.style.display='flex';
+  curPad=pad;window.__npCurrentPad=pad;ov.style.display='flex';
   const a=swAssign[pad]||{};
   document.getElementById('np-num').value=a.num||1;
   document.getElementById('np-name').value=a.name||'';
@@ -3103,6 +3110,17 @@ function buildGrid(sel){
   }
 }
 document.getElementById('np-close').addEventListener('click',closePick);
+var _npApplyBtn=document.getElementById('np-apply');
+if(_npApplyBtn){
+  _npApplyBtn.addEventListener('click',function(){
+    var k=window.__npCurrentPad||window.__nonolSWActive;
+    if(!k){return;}
+    var ok=window.__applyStompSnapshot&&window.__applyStompSnapshot(k);
+    if(ok){window.__nonolToast&&window.__nonolToast('Réglages du stomp '+k+' envoyés');}
+    else {window.__nonolToast&&window.__nonolToast('Aucun réglage mémorisé pour '+k);}
+    setTimeout(closePick,250);
+  });
+}
 const syncBtn=document.getElementById('np-sync');
 syncBtn.addEventListener('click',async()=>{
   const orig=syncBtn.innerHTML;
