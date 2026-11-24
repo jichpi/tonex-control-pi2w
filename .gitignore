@@ -2,5 +2,6 @@ __pycache__/
 *.pyc
 *.log
 *.tar.gz
+docs/*.tmp
 backups/
 .DS_Store
