@@ -200,7 +200,7 @@ Environ **60 heures de travail** sur 7 jours (18 → 24 novembre 2026) :
 Projet **gratuit et open source** (MIT). Il a demandé du temps, du matériel et beaucoup de tests sur la pédale réelle. Si l'outil te sert, tu peux participer aux frais :
 
 
-
+<!-- PayPal : décommenter quand le lien est fourni -->
 
 Aucune obligation — un retour d'expérience ou un rapport de bug vaut autant.
 
