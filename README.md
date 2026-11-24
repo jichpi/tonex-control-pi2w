@@ -195,13 +195,11 @@ Environ **60 heures de travail** sur 7 jours (18 → 24 novembre 2026) :
 
 ---
 
-## 💛 Soutenir le projet
+## 🤝 Contribuer
 
-Projet **gratuit et open source** (MIT). Il a demandé du temps, du matériel et beaucoup de tests sur la pédale réelle. Si l'outil te sert, tu peux participer aux frais :
+Projet personnel, sans publicité ni tracker. Si tu veux contribuer : ouvre une *issue*
+(rapport de bug, idée, retour d'expérience sur ton matériel) — c'est la meilleure aide.
 
-
-
-Aucune obligation — un retour d'expérience ou un rapport de bug vaut autant.
 
 ---
 
