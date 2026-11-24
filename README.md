@@ -1,5 +1,7 @@
 # 🎸 TONEX Control
 
+![TONEX Control](docs/banner.jpg)
+
 Interface web locale pour piloter la **pédale IK Multimedia TONEX Pedal** en MIDI, depuis un téléphone, un Raspberry Pi 5 ou un Pi Zero 2 W — **y compris en concert, sans Internet**.
 
 ![Interface, thème Dark Pro](docs/screen-dark.png)
@@ -83,6 +85,17 @@ Le Pi Zero crée son propre hotspot `Pi2w-Tonex`. Un **portail captif** redirige
 - Barre de statut dans l'en-tête : IP, port MIDI, latence, état de la pédale
 - **EXPORT / IMPORT** de la configuration complète (JSON)
 - Bascule automatique en hotspot si aucune box n'est trouvée au démarrage
+
+---
+
+## Comment ça marche
+
+![Architecture](docs/architecture.png)
+
+Le téléphone n'a **aucune application** : il ouvre une page servie par le Raspberry Pi.
+Le Pi traduit les actions de l'interface en messages MIDI envoyés à la pédale par USB.
+Tout reste sur le réseau local — en concert, le Pi crée son propre Wi-Fi et il n'y a
+**aucun paquet qui sort** vers Internet.
 
 ---
 
@@ -189,6 +202,25 @@ tonexpedal_server.py     gestionnaire de presets (annexe)
 - **Un seul hôte USB** : la pédale ne peut pas être reliée simultanément à un PC et au Pi.
 - Le hotspot Wi-Fi du Pi Zero **n'offre pas Internet** (par conception) et la carte BCM43430 ne sait pas faire point d'accès + client en même temps.
 - Si le HTML est modifié, le CSS Tailwind **doit être recompilé** (les classes sont figées à la compilation).
+
+---
+
+## Comment ce projet a été réalisé
+
+Développement en binôme **humain + assistant IA** :
+
+- **Conception, code, tests** : réalisés avec un agent IA (OpenClaw) fonctionnant sur des modèles
+  **GLM-5.3**, **Kimi K2** puis **DeepSeek-V4-Flash** — y compris le décodage de la spécification MIDI,
+  la compilation Tailwind hors-ligne, les tests automatisés dans un navigateur headless
+  (vérification des cibles tactiles, du responsive de 273 px à 430 px, des 7 thèmes, de l'envoi des CC).
+- **Matériel, oreille et validation finale** : l'auteur du projet, sur Raspberry Pi 5 et Pi Zero 2 W
+  avec la pédale réelle.
+- **Visuels** : captures d'écran prises sur l'application ; bannière générée par IA (FLUX via Pollinations) ;
+  schéma d'architecture dessiné en SVG.
+
+Les numéros de CC proviennent de la spécification publique d'IK Multimedia
+([midi.guide](https://midi.guide/d/ik-multimedia/tonex-pedal/)) — plusieurs valeurs « historiques »
+qui circulent en ligne sont fausses (gate, reverb mix), elles ont été corrigées et vérifiées.
 
 ---
 
