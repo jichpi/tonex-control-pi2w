@@ -6,6 +6,29 @@ Télécommande web pour la pédale **IK Multimedia TONEX Pedal**, servie par un 
 
 Ton téléphone ouvre une page web locale, sans installer d'application, et pilote tous les réglages de la pédale en MIDI.
 
+## Sommaire
+
+- [Aperçu](#aperçu)
+  - [Sélection des amplis / presets](#sélection-des-amplis--presets--12-stomps)
+  - [Ampli et égaliseur](#ampli-et-égaliseur)
+  - [Noise Gate et Compresseur](#noise-gate-et-compresseur)
+  - [Modulation, Delay et Reverb](#modulation-delay-et-reverb)
+  - [Micros virtuels (VIR)](#micros-virtuels-vir)
+- [7 thèmes](#7-thèmes)
+- [100 % hors-ligne](#100--hors-ligne)
+- [Connexion en concert](#connexion-en-concert)
+- [Contrôles MIDI](#contrôles-midi)
+- [Installation sur le Pi Zero 2 W](#installation-sur-le-pi-zero-2-w)
+- [API interne](#api-interne)
+- [Fichiers](#fichiers)
+- [Détails techniques](#détails-techniques)
+- [Limites connues](#limites-connues)
+- [Temps passé](#️-temps-passé)
+- [Contribuer](#-contribuer)
+- [Comment ce projet a été réalisé](#comment-ce-projet-a-été-réalisé)
+- [Licence](#licence)
+- [Matériel et système de référence](#matériel-et-système-de-référence)
+
 ---
 
 ## Aperçu
@@ -109,6 +132,9 @@ Les numéros suivent la spécification officielle IK ([midi.guide](https://midi.
 ---
 
 ## Installation sur le Pi Zero 2 W
+
+> Système requis : **Raspberry Pi OS Lite 64 bits** (Debian 13 « Trixie »).
+> Détails matériels, prérequis et pièges connus : voir [Matériel et système de référence](#matériel-et-système-de-référence) en fin de document.
 
 ```sh
 sudo apt install python3-serial alsa-utils
@@ -218,3 +244,32 @@ Développement en binôme **humain + assistant IA** :
 [MIT](LICENSE).
 
 TONEX et ToneNET sont des marques d'IK Multimedia. Ce projet est **indépendant**, non affilié ni approuvé par IK Multimedia.
+
+---
+
+## Matériel et système de référence
+
+Configuration réellement utilisée (relevée sur la machine) :
+
+| | Raspberry Pi Zero 2 W (cible concert) | Raspberry Pi 5 (développement) |
+|---|---|---|
+| **Système** | Debian 13 « Trixie » (Raspberry Pi OS **Lite**, 64 bits) | Debian 13 « Trixie » 64 bits |
+| **Architecture** | `aarch64` | `aarch64` |
+| **Noyau** | 6.18.50+rpt-rpi-v8 | 6.18.34+rpt-rpi-2712 |
+| **RAM** | 415 Mo utilisables (modèle 512 Mo) | — |
+| **Carte SD** | 28 Go (2,3 Go occupés) | — |
+| **Port MIDI de la pédale** | `hw:0,0,0` (auto-détecté) | `hw:0,0,0` (auto-détecté) |
+
+### Prérequis
+
+- **Raspberry Pi OS Lite (64 bits)** — aucun bureau nécessaire : l'interface s'affiche sur le **téléphone**
+- Un Pi avec **port USB hôte** : Pi Zero 2 W (adaptateur **OTG micro-USB → USB-A** obligatoire), Pi 3 A+/B+, Pi 4, Pi 5
+- Carte SD : 8 Go minimum, 16-32 Go endurance recommandé
+- Paquets : `python3-serial`, `alsa-utils`
+
+### Pièges connus à l'installation (Debian 13 / Trixie)
+
+1. **Wi-Fi bloqué au premier démarrage** : `rfkill` et `NetworkManager.state` (`WirelessEnabled=false`) désactivent parfois la carte → à réactiver une fois.
+2. **Le mode `shared` de NetworkManager bloque les ports par défaut** : il faut une règle (dispatcher ou nftables) pour ouvrir le port 8069 sur le hotspot.
+3. **Le port MIDI change de numéro** à chaque rebranchement de la pédale — d'où l'auto-détection dans le serveur.
+4. **Le hotspot et le Wi-Fi client sont exclusifs** sur la puce BCM43430 du Pi Zero 2 W : impossible d'être connecté à une box *et* de diffuser l'AP en même temps.
