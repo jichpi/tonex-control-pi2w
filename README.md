@@ -224,6 +224,38 @@ qui circulent en ligne sont fausses (gate, reverb mix), elles ont été corrigé
 
 ---
 
+## ⏱️ Temps passé
+
+Le projet représente **environ 60 heures de travail** réparties sur 7 jours (18 → 24 novembre 2026) :
+
+| Phase | Contenu | Estimation |
+|---|---|---|
+| Exploration | découverte de la pédale, du port MIDI, du protocole série | ~6 h |
+| Premier prototype | interface, câblage CC, pager, lecture des 150 presets | ~12 h |
+| Pi Zero 2 W | installation, hotspot, bascule automatique, mode concert | ~10 h |
+| Spécification MIDI | recherche, vérification et correction des CC officiels | ~8 h |
+| Design | 7 thèmes, ergonomie scène, responsive 273→430 px | ~14 h |
+| Hors-ligne | compilation Tailwind, polices embarquées, icônes SVG | ~6 h |
+| Tests & documentation | navigateur headless, mesures, README, visuels | ~4 h |
+
+*Estimation : le temps réel de développement, incluant les itérations et les tests sur matériel.*
+
+---
+
+## 💛 Soutenir le projet
+
+Ce projet est **gratuit et open source** (licence MIT). Il a demandé du temps, du matériel
+et pas mal de tests sur la pédale réelle. Si l'outil te sert, tu peux participer aux frais
+(Pi Zero 2 W, alimentation, câbles, temps de dev) :
+
+
+
+
+Aucune obligation évidemment — et si tu préfères contribuer autrement, une *issue* avec un
+retour d'expérience ou une correction de bug vaut autant qu'un don.
+
+---
+
 ## Licence
 
 [MIT](LICENSE) — utilisation libre, y compris commerciale, sans garantie.
