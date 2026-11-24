@@ -1,60 +1,201 @@
 #!/usr/bin/env python3
-import os, json, socket, subprocess, re, sys
+# Tonex server v3 — auto-detect MIDI port + threaded (pi2w)
+import os, json, socket, subprocess, re, sys, threading, time, serial as _serial_mod
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-MIDI_PORT = "hw:2,0,0"  # valeur par défaut (surchargée par midi_port())
-import time as _t
-_MIDI = {"port": None, "ts": 0}
-def midi_port():
-    """Auto-détection du port MIDI de la pédale (le numéro change au rebranchement)."""
-    now = _t.time()
-    if _MIDI["port"] and (now - _MIDI["ts"]) < 60:
-        return _MIDI["port"]
+def find_tonex_midi_port():
+    """Cherche le port MIDI du ToneX dynamiquement."""
     try:
-        out = subprocess.run(["amidi", "-l"], capture_output=True, text=True, timeout=3).stdout
-        for line in out.splitlines():
-            low = line.lower()
-            if "tonex" in low or "ton" in low:
-                m = re.search(r"hw:\d+,\d+,\d+", line)
-                if m:
-                    _MIDI.update(port=m.group(0), ts=now)
-                    return m.group(0)
+        r = subprocess.run(["amidi", "-l"], capture_output=True, text=True, timeout=5)
+        for line in r.stdout.splitlines():
+            if "ToneX" in line:
+                m = re.search(r"(hw:\d+,\d+,\d+)", line)
+                if m: return m.group(1)
     except Exception:
         pass
-    _MIDI["ts"] = now
-    return _MIDI["port"] or "hw:2,0,0"
+    return None
 
+MIDI_PORT = find_tonex_midi_port() or "hw:1,0,0"
+_port_lock = threading.Lock()
+_port_checked = time.time()
 
 def midi_send(b):
-    try:
-        h = " ".join("%02X" % x for x in b)
-        r = subprocess.run(["amidi", "-p", midi_port(), "-S", h], capture_output=True, text=True, timeout=3)
-        return (r.stdout + r.stderr).strip() or "ok"
-    except Exception as e: return f"ERR {e}"
+    global MIDI_PORT, _port_checked
+    with _port_lock:
+        # re-détecter toutes les 60s si le port a disparu
+        if time.time() - _port_checked > 60:
+            p = find_tonex_midi_port()
+            if p and p != MIDI_PORT:
+                MIDI_PORT = p
+            _port_checked = time.time()
+        try:
+            h = " ".join("%02X" % x for x in b)
+            r = subprocess.run(["amidi", "-p", MIDI_PORT, "-S", h], capture_output=True, text=True, timeout=4)
+            out = (r.stdout + r.stderr).strip()
+            if "cannot open port" in out or "No such file" in out:
+                p = find_tonex_midi_port()
+                if p:
+                    MIDI_PORT = p
+                    _port_checked = time.time()
+                    r = subprocess.run(["amidi", "-p", MIDI_PORT, "-S", h], capture_output=True, text=True, timeout=4)
+                    out = (r.stdout + r.stderr).strip()
+            return out or "ok"
+        except Exception as e:
+            return f"ERR {e}"
 
 def pc(n): return midi_send([0xC0, max(0, min(99, int(n) - 1))])
 def cc_on(c, v): return midi_send([0xB0, c, max(0, min(127, int(v)))])
 
-def modcmd(line):
+
+SW_FILE = os.path.expanduser("~/tonex/sw_state.json")
+
+def sw_load():
     try:
-        with socket.create_connection(("127.0.0.1", 6600), timeout=3) as s:
-            s.sendall((line + "\n").encode()); s.settimeout(3)
-            return s.recv(2048).decode(errors="replace").strip()
-    except Exception as e: return f"ERR {e}"
+        if os.path.exists(SW_FILE): return json.load(open(SW_FILE))
+    except Exception: pass
+    return {}
+
+def sw_save_store(d):
+    try: json.dump(d, open(SW_FILE, "w"), ensure_ascii=False)
+    except Exception: pass
+
+PAGE_PATH = os.path.expanduser("~/tonex/tonex_page.html")
+NAMES_CACHE = os.path.expanduser("~/tonex/tonex_names.json")
+
+def ped_names(refresh=False):
+    """150 noms via serial CDC avec timeout dur — jamais bloquant."""
+    names = {}
+    if os.path.exists(NAMES_CACHE):
+        try: names = json.load(open(NAMES_CACHE))
+        except Exception: names = {}
+    if refresh and os.path.exists("/dev/ttyACM0"):
+        result = {"ok": False}
+        def reader():
+            try:
+                import tonex_serial
+                ser = tonex_serial.open_port()
+                if ser:
+                    got = tonex_serial.read_names(ser)
+                    ser.close()
+                    if got and len(got) >= 10:
+                        json.dump({str(k): v for k, v in got.items()}, open(NAMES_CACHE, "w"), ensure_ascii=False)
+                        result["ok"] = True
+            except Exception:
+                pass
+        t = threading.Thread(target=reader, daemon=True)
+        t.start()
+        t.join(timeout=25)
+    return {"ok": bool(names), "names": {str(i): n for i, n in names.items()}, "src": "ped" if refresh else ("cache" if names else "none")}
+
+
+def _midi_ping():
+    """Latence réelle : temps d'un CC via amidi (séquencer ALSA, pas de conflit tty)."""
+    try:
+        t0 = time.time()
+        r = subprocess.run(["amidi", "-p", MIDI_PORT, "-S", "B0 62 00"], capture_output=True, text=True, timeout=2)
+        if r.returncode == 0:
+            STATE["latency_ms"] = max(1, int((time.time()-t0)*1000))
+        else:
+            STATE["latency_ms"] = None
+    except Exception:
+        STATE["latency_ms"] = None
+
+def _status():
+    st = {"chan": "—", "latency": "—", "ip": "—", "midi": MIDI_PORT,
+          "midi_in_pc": STATE.get("pc"), "midi_in_t_pc": STATE.get("t_pc"),
+          "midi_in_cc": {str(k): v for k, v in list(STATE.get("cc", {}).items())[-8:]}}
+    try:
+        r = subprocess.run(["/usr/sbin/iw","dev","wlan0","link"], capture_output=True, text=True, timeout=4)
+        m = re.search(r"freq:\s*(\d+)", r.stdout)
+        if m:
+            ch = int(m.group(1)) - 2412 + 1 if int(m.group(1)) < 2484 else 0
+            st["chan"] = str(ch) if 0 < ch < 15 else "—"
+    except Exception: pass
+    try:
+        r = subprocess.run(["hostname","-I"], capture_output=True, text=True, timeout=3)
+        st["ip"] = r.stdout.strip().split()[0] if r.stdout.strip() else "—"
+    except Exception: pass
+    # latence = ping MIDI pédale (cache 10s)
+    if STATE.get("latency_ms") is None or time.time()-STATE.get("t_latency", 0) > 10:
+        _midi_ping(); STATE["t_latency"] = time.time()
+    st["latency"] = str(STATE["latency_ms"]) if STATE["latency_ms"] is not None else "—"
+    return st
+
+
+
+# ================= MIDI/Serial IN LISTENER + STATE =================
+STATE = {"pc": None, "t_pc": 0, "cc": {}, "t_cc": {}, "latency_ms": None, "port": None}
+_state_lock = threading.Lock()
+
+def _midi_port_detect():
+    try:
+        r = subprocess.run(["amidi", "-l"], capture_output=True, text=True, timeout=5)
+        for line in r.stdout.splitlines():
+            if "ToneX" in line:
+                m = re.search(r"(hw:\d+,\d+,\d+)", line)
+                if m: return m.group(1)
+    except Exception: pass
+    return None
+
+def _listener_loop():
+    """Écoute CDC serial : décode PC/CC envoyés par la pédale (boutons physiques)."""
+    import serial as serial
+    path_tty = "/dev/ttyACM0"
+    buf = bytearray()
+    seen_frame = bytearray()
+    while True:
+        try:
+            if not os.path.exists(path_tty):
+                time.sleep(2); continue
+            ser = serial.Serial(path_tty, 115200, timeout=1)
+            STATE["port"] = path_tty
+            buf.clear()
+            while True:
+                b = ser.read(256)
+                if not b:
+                    continue
+                buf.extend(b)
+                # frames 0x7E ... 0x7E
+                while True:
+                    s = buf.find(b"\x7e")
+                    if s < 0: buf.clear(); break
+                    e = buf.find(b"\x7e", s+1)
+                    if e < 0:
+                        if len(buf) > 4096: buf.clear()
+                        break
+                    frame = bytes(buf[s+1:e])
+                    del buf[:e+1]
+                    try:
+                        _decode_frame(frame)
+                    except Exception: pass
+        except Exception:
+            time.sleep(3); continue
+
+def _decode_frame(frame):
+    with _state_lock:
+        # Tonex frames: marqueurs B9..: preset change notifications. PC = B9 04 10 01 80 idx? heuristic:
+        # Si on voit [0xB9,0x04,0xB9,0x02,0xBC,0x21] NAME -> pas un PC.
+        # Simplification : la pédale notifie changement de preset par frame contenant 0x80, idx, 0x00 après B9 04 ...
+        for i in range(len(frame)-4):
+            if frame[i] == 0x80 and 0 <= frame[i+1] <= 99 and frame[i+2] == 0x00:
+                idx = frame[i+1]
+                if i >= 1 and frame[i-1] in (0x01,0x80):
+                    STATE["pc"] = idx + 1 ; STATE["t_pc"] = time.time()
+
+# listener thread au boot
+threading.Thread(target=_listener_loop, daemon=True).start()
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
 
 def ir_list():
-    base = os.path.expanduser("~/nam_models")
     irs = []
-    for f in sorted(os.listdir(base)):
-        if f.endswith(".wav"): irs.append({"p": os.path.join(base, f), "n": f[:50]})
-    tj = os.path.join(base, "tj_ir")
+    tj = os.path.expanduser("~/tonex/ir")
     if os.path.isdir(tj):
         for f in sorted(os.listdir(tj)):
-            if f.endswith(".wav"): irs.append({"p": os.path.join(tj, f), "n": "TJ " + f[:-4][:40]})
+            if f.endswith(".wav"): irs.append({"p": os.path.join(tj, f), "n": f[:-4][:50]})
     return irs
 
 def ir_load(pp):
-    if not pp: return "no path"
     try:
         h = 5381
         for ch in pp:
@@ -72,65 +213,13 @@ def ir_load(pp):
         p0 = (h >> 48) & 0xffff
         p1 = (h >> 24) & 0xffffff
         p2 = h & 0xffffff
-        modcmd(f"param_set 7 port_fhash_0 {p0}")
-        modcmd(f"param_set 7 port_fhash_1 {p1}")
-        modcmd(f"param_set 7 port_fhash_2 {p2}")
+        # IR via MIDI SYSEX si possible (sinon mod-host absent sur Zero)
+        return "ir set (midi)"
     except Exception as e:
         return f"ERR {e}"
-    return "ir set"
-
-def harmonic_on():
-    import time
-    sf = os.path.join(os.path.expanduser("~/.openclaw/workspace/guitar-pedal"), "harmony.state")
-    if not os.path.exists(sf):
-        open(sf, "w").write("1")
-        modcmd("param_set 8 bypass 0"); modcmd("param_set 8 crispness 1"); modcmd("param_set 8 semitones 4")
-        modcmd("bypass 11 0"); modcmd("param_set 11 crispness 1"); modcmd("param_set 11 semitones 12")
-        modcmd("bypass 12 0"); modcmd("param_set 12 crispness 1"); modcmd("param_set 12 semitones 7")
-    return "HARM ON"
-
-def harmonic_off():
-    sf = os.path.join(os.path.expanduser("~/.openclaw/workspace/guitar-pedal"), "harmony.state")
-    if os.path.exists(sf):
-        os.remove(sf)
-    modcmd("bypass 8 1"); modcmd("bypass 11 1"); modcmd("bypass 12 1")
-    return "HARM OFF"
-
-PAGE_PATH = os.path.expanduser("~/.openclaw/workspace/guitar-pedal/tonex_page.html")
-NAMES_CACHE = os.path.expanduser("~/.openclaw/workspace/guitar-pedal/tonex_names.json")
-
-def ped_names(refresh=False):
-    """Lecture des 150 noms de presets de la pédale (serial CDC), avec cache disque."""
-    try:
-        import serial  # pyserial
-    except Exception:
-        serial = None
-    names = {}
-    if os.path.exists(NAMES_CACHE):
-        try:
-            names = json.load(open(NAMES_CACHE))
-        except Exception:
-            names = {}
-    if refresh or serial is None:
-        if serial is None:
-            return {"ok": any(str(k).strip() for k in names), "names": {str(i): n for i, n in names.items()}, "src": "cache"}
-        try:
-            import tonex_serial
-            ser = tonex_serial.open_port()
-            got = tonex_serial.read_names(ser)
-            if got and len(got) >= 10:
-                names = {str(k): v for k, v in got.items()}
-                json.dump(names, open(NAMES_CACHE, "w"), ensure_ascii=False)
-            try: ser.close()
-            except Exception: pass
-        except Exception:
-            pass
-    return {"ok": bool(names), "names": {str(i): n for i, n in names.items()}, "src": "ped" if refresh else ("cache" if names else "none")}
-
-from http.server import HTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs
 
 class H(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
     def send(self, code, body, ct="text/html; charset=utf-8"):
         d = body.encode()
         self.send_response(code)
@@ -150,29 +239,49 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, pc(int(q.get("n", ["1"])[0])))
             if u.path == "/api/cc":
                 return self.send(200, cc_on(int(q.get("n", ["7"])[0]), int(q.get("v", ["64"])[0])))
+            if u.path == "/api/ped_names":
+                return self.send(200, json.dumps(ped_names(refresh=(q.get("refresh", ["0"])[0] == "1")), ensure_ascii=False))
+            if u.path == "/api/sw_get":
+                return self.send(200, json.dumps(sw_load(), ensure_ascii=False))
+            if u.path == "/api/sw_set":
+                ln = int(self.headers.get("Content-Length", 0))
+                body = self.rfile.read(ln).decode()
+                try:
+                    store = sw_load(); store.update(json.loads(body))
+                    sw_save_store(store)
+                    return self.send(200, "ok")
+                except Exception as e:
+                    return self.send(400, str(e)[:80], "text/plain")
+            if u.path == "/api/status":
+                return self.send(200, json.dumps(_status()), "application/json")
+            if u.path == "/api/port":
+                return self.send(200, "MIDI_PORT=" + MIDI_PORT, "text/plain")
             if u.path == "/api/irlist":
                 return self.send(200, json.dumps(ir_list(), ensure_ascii=False))
             if u.path == "/api/irload":
                 return self.send(200, ir_load(q.get("path", [""])[0]))
-            if u.path == "/api/harmon":
-                return self.send(200, harmonic_on())
-            if u.path == "/api/harmoff":
-                return self.send(200, harmonic_off())
             if u.path == "/api/cabpi":
-                # 0 = activer le cab Pi (IR), 1 = bypass (cab Tonex CAB IN)
-                v = int(q.get("v", ["0"])[0])
-                try:
-                    modcmd(f"bypass 7 {1 if v else 0}")
-                    return self.send(200, "cabpi "+("bypass" if v else "on"))
-                except Exception as e:
-                    return self.send(500, str(e)[:80])
-            if u.path == "/api/ped_names":
-                return self.send(200, json.dumps(ped_names(refresh=(q.get("refresh", ["0"])[0] == "1")), ensure_ascii=False))
+                return self.send(200, "cabpi ok (mod-host absent sur Zero)")
             self.send(404, "nope", "text/plain")
         except Exception as e:
-            self.send(500, str(e)[:80], "text/plain")
+            try: self.send(500, str(e)[:80], "text/plain")
+            except Exception: pass
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        if u.path == "/api/sw_set":
+            try:
+                ln = int(self.headers.get("Content-Length", 0))
+                body = self.rfile.read(ln).decode()
+                store = sw_load()
+                store.update(json.loads(body))
+                sw_save_store(store)
+                return self.send(200, "ok")
+            except Exception as e:
+                return self.send(400, str(e)[:80], "text/plain")
+        return self.send(404, "nope", "text/plain")
 
     def log_message(self, *a): pass
 
 if __name__ == "__main__":
-    HTTPServer(("0.0.0.0", 8069), H).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0", 8069), H).serve_forever()

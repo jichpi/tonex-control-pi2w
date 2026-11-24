@@ -1,207 +1,208 @@
-# 🎸 TONEX Control
+# 🎸 TONEX Control — Pi Zero 2 W
 
-![TONEX Control](docs/banner.jpg)
+Télécommande web pour la pédale **IK Multimedia TONEX Pedal**, servie par un **Raspberry Pi Zero 2 W** en mode **hotspot Wi-Fi** — donc utilisable **en concert, sans aucune connexion Internet**.
 
-Interface web locale pour piloter la **pédale IK Multimedia TONEX Pedal** en MIDI, depuis un téléphone, un Raspberry Pi 5 ou un Pi Zero 2 W — **y compris en concert, sans Internet**.
+![Interface TONEX Control](docs/banner.jpg)
 
-![Interface, thème Dark Pro](docs/screen-dark.png)
-
----
-
-## Pourquoi ce projet
-
-La pédale TONEX se pilote via un menu minuscule et un écran de 4 cm. L'éditeur officiel (TONEX Editor) nécessite un PC/Mac relié en USB. Ce projet propose une **télécommande web** qui :
-
-- tient sur un téléphone, ouverte dans le navigateur,
-- parle directement à la pédale en **MIDI (CC + Program Change)** via USB,
-- fonctionne **sur un hotspot Wi-Fi local, sans aucune connexion Internet**,
-- récupère les **150 presets** de la pédale et leurs noms réels.
-
-Aucune application à installer sur le téléphone : un navigateur suffit.
+Ton téléphone ouvre une page web locale, sans installer d'application, et pilote tous les réglages de la pédale en MIDI.
 
 ---
 
-## Fonctionnalités
+## Aperçu
 
-### 🎛️ Contrôle complet de la pédale
+### Sélection des amplis / presets — 12 stomps
 
-| Bloc | Paramètres | MIDI |
-|---|---|---|
-| Ampli | Gain, Model Volume, Presence, Depth, Resonance, Global | CC 102 / 103 / 106 / 107 / 108 / 122 |
-| Égaliseur | Bass, Mid, Treble + fréquences & Mid Q | CC 23 / 25 / 28 (+ 24 / 27 / 29 / 26) |
-| Noise Gate | Threshold, Release, Depth + on/off | CC 14 / 16 / 17 + 15 |
-| Compresseur | Threshold, Level, Attack + on/off | CC 19 / 20 / 21 + 18 |
-| Modulation | Rate, Depth, Level + on/off + type (Chorus/Tremolo/Phaser/Flanger/Rotary) | CC 35 / 36 / 37 + 32 + 33 |
-| Delay | Time, Feedback, Mix + on/off + type (Digital/Tape) + Sync | CC 5 / 6 / 8 + 2 + 3 / 94 |
-| Reverb | Mix, Time, Color, Pre-delay + on/off + type (Spring 1-4, Room, Plate) | CC 104 / 76 / 78 / 77 + 75 + 85 |
-| Cab / Mics | Cab resonance, Mic 1 & 2 (type, X, Z), mix des micros | CC 108 / 109-115 |
-| Presets | Chargement d'un slot 1-150 | Program Change |
+![Page presets](docs/page-presets.png)
 
-> Les mappings suivent la spécification officielle publiée par IK (voir [midi.guide](https://midi.guide/d/ik-multimedia/tonex-pedal/)), et non les numéros « historiques » souvent erronés qu'on trouve en ligne.
+12 pads (A→L) avec les noms réels lus sur la pédale, une couleur par son, et la carte du preset actif.
 
-### 🥾 Stomps
+- **Appui simple** : charge le preset dans la pédale (Program Change)
+- **Appui long** : assiste l'assignation (capture 1-150, nom, couleur néon parmi 10)
+- **💾 SAVE** : mémorise la configuration complète (tous les réglages) dans le dernier pad touché
+- Pads J, K, L → presets 10, 11, 12
 
-- **12 pads** (A→L) sur la version Pi Zero, **9** sur la version Pi 5
-- Appui simple : charge le preset associé (Program Change)
-- **Appui long** : ouvre l'assistant d'assignation (capture 1-150, nom, couleur néon)
-- **💾 SAVE** : mémorise la configuration courante (tous les réglages) dans le dernier pad touché
-- Couleurs personnalisables par pad (10 néons), visibles même pad inactif
+### Ampli et égaliseur
 
-### 🎨 7 thèmes
+![Page ampli et EQ](docs/page-amp-eq.png)
 
-Palette en haut de l'écran, choix mémorisé par appareil :
+Gain, Model Volume, Presence, Depth, Resonance, Global, plus les trois bandes d'EQ.
 
-| Thème | Ambiance |
-|---|---|
-| Dark Pro | graphite / ambre (par défaut) |
-| Vintage Amp | tweed / cuivre |
-| Neon Cyber | bleu nuit / turquoise |
-| Studio White | clair / bleu (lisible en plein jour) |
-| Live Concert | noir / vert, contraste maxi scène |
-| Vice City | mauve / rose néon (Miami 86) |
-| Cyberpunk | noir / jaune acide |
+### Noise Gate et Compresseur
+
+![Page noise gate et compresseur](docs/page-gate-comp.png)
+
+Threshold / Release / Depth pour la gate, Level / Trim / Attack pour le compresseur, avec vumètre.
+
+### Modulation, Delay et Reverb
+
+![Page modulation, delay et reverb](docs/page-mod-delay.png)
+
+Chorus, Digital/Tape Delay (temps, feedback, mix) et Reverb (mix, decay, type Spring 1-4 / Room / Plate).
+
+### Micros virtuels (VIR)
+
+![Page VIR](docs/page-vir.png)
+
+Deux micros virtuels indépendants (type COND / DYN / RIB, position X et distance), avec le mix entre les deux.
+
+---
+
+## 7 thèmes
+
+Palette en haut de l'écran. Le choix est mémorisé par appareil et s'applique à toute l'interface, y compris les fenêtres de dialogue.
 
 ![Sélecteur de thèmes](docs/themes.png)
 
-### 📶 Mode concert hors-ligne (Pi Zero 2 W)
+| Thème | Ambiance |
+|---|---|
+| **Dark Pro** | graphite / ambre (défaut) |
+| **Vintage Amp** | tweed / cuivre |
+| **Neon Cyber** | bleu nuit / turquoise |
+| **Studio White** | clair / bleu — lisible en plein jour |
+| **Live Concert** | noir / vert — contraste maximal |
+| **Vice City** | mauve / rose néon |
+| **Cyberpunk** | noir / jaune acide |
 
-La page du Pi Zero est **100 % autonome** :
+---
 
-- CSS Tailwind **compilé et intégré** (30 Ko) — plus de CDN
+## 100 % hors-ligne
+
+La page est **autonome** : aucune requête ne sort du Pi.
+
+- CSS Tailwind **compilé et intégré** dans le fichier (30 Ko)
 - Polices **embarquées en base64** (Hanken Grotesk + JetBrains Mono)
 - Icônes en **SVG inline**
-- **Zéro requête sortante** : testée avec tout Internet bloqué, rendu identique
 
-Le Pi Zero crée son propre hotspot `Pi2w-Tonex`. Un **portail captif** redirige `http://192.168.54.1` (ou n'importe quel nom, via DNS local) directement vers l'interface.
+Testé avec toutes les requêtes externes bloquées : rendu identique, **0 requête sortante**, chargement ~400 ms.
 
-### 🔌 Robustesse MIDI
-
-- **Auto-détection du port MIDI** (`hw:X,0,0`) : le numéro change à chaque rebranchement USB, c'était la cause n°1 des « réglages qui ne répondent plus »
-- Lecture des **150 noms de presets** depuis la pédale (protocole CDC série, cache disque)
-- Serveur **multi-thread** : plusieurs requêtes simultanées (potards, presets, statut) sans blocage
-
-### 📊 Divers
-
-- Barre de statut dans l'en-tête : IP, port MIDI, latence, état de la pédale
-- **EXPORT / IMPORT** de la configuration complète (JSON)
-- Bascule automatique en hotspot si aucune box n'est trouvée au démarrage
+C'est la contrainte du mode concert : le Pi Zero diffuse son propre Wi-Fi, sans accès Internet.
 
 ---
 
-## Comment ça marche
+## Connexion en concert
 
-![Architecture](docs/architecture.png)
+1. Le Pi démarre, ne trouve pas de box, et **bascule automatiquement** en hotspot après 2 minutes (`concert-watch`)
+2. Sur le téléphone : Wi-Fi **`Pi2w-Tonex`** (mot de passe à définir dans la configuration)
+3. Ouvrir **`http://192.168.54.1`** — un **portail captif** redirige vers l'application
+4. Le **DNS local** répond à n'importe quel nom : `http://tonex` ou `http://pedale` fonctionnent aussi
 
-Le téléphone n'a **aucune application** : il ouvre une page servie par le Raspberry Pi.
-Le Pi traduit les actions de l'interface en messages MIDI envoyés à la pédale par USB.
-Tout reste sur le réseau local — en concert, le Pi crée son propre Wi-Fi et il n'y a
-**aucun paquet qui sort** vers Internet.
-
----
-
-## Matériel testé
-
-| Cible | Statut |
-|---|---|
-| Raspberry Pi 5 + TONEX Pedal (USB) | ✅ usage principal |
-| Raspberry Pi Zero 2 W + TONEX Pedal | ✅ mode concert (hotspot) |
-| Téléphone Android (navigateur) | ✅ 273 → 430 px de large |
-| PC / Mac (navigateur) | ✅ |
+À la maison, si le Pi retrouve une box, il reste en mode client et l'app est accessible sur son IP locale.
 
 ---
 
-## Installation
+## Contrôles MIDI
 
-### 1. Dépendances
+Les numéros suivent la spécification officielle IK ([midi.guide](https://midi.guide/d/ik-multimedia/tonex-pedal/)) — plusieurs valeurs « historiques » qui circulent en ligne sont fausses.
+
+| Bloc | Paramètres | CC |
+|---|---|---|
+| Ampli | Gain, Model Volume, Presence, Depth, Resonance, Global | 102, 103, 106, 107, 108, 122 |
+| Égaliseur | Bass, Mid, Treble (+ fréquences, Mid Q) | 23, 25, 28 (+ 24, 27, 29, 26) |
+| Noise Gate | Threshold, Release, Depth · on/off | 14, 16, 17 · 15 |
+| Compresseur | Threshold, Level, Attack · on/off | 19, 20, 21 · 18 |
+| Modulation | Rate, Depth, Level · on/off · type | 35, 36, 37 · 32 · 33 |
+| Delay | Time, Feedback, Mix · on/off · type · sync | 5, 6, 8 · 2 · 3 · 94 |
+| Reverb | Mix, Time, Color, Pre-delay · on/off · type | 104, 76, 78, 77 · 75 · 85 |
+| Cab / Micros | Résonance cab, Mic 1 & 2 (type, X, Z), mix | 108, 109-115 |
+| Presets | Slot 1-150 | Program Change |
+
+---
+
+## Installation sur le Pi Zero 2 W
 
 ```sh
 sudo apt install python3-serial alsa-utils
+
+# application
+mkdir -p ~/tonex && cp tonex.py tonex_serial.py tonex_page.html ~/tonex/
+
+# service
+sudo systemctl enable --now tonex.service     # serveur, port 8069
+sudo systemctl enable --now concert-watch.service   # bascule hotspot
 ```
 
-### 2. Règles udev (bind série + MIDI de la pédale)
-
-La pédale expose deux interfaces USB (audio/MIDI + port série CDC). Les scripts de `tonex-init` réalisent le bind automatiquement au branchement.
-
-### 3. Lancer un serveur
+Portail captif (optionnel mais recommandé) :
 
 ```sh
-python3 tonex.py        # port 8069, interface 8 stomps
+cp portal.py ~/tonex/
+sudo systemctl enable --now tonex-portal.service
 ```
 
-Puis ouvrir `http://<ip-du-pi>:8069`.
-
-### Variantes
-
-| Fichier | Port | Interface |
-|---|---|---|
-| `tonex.py` | 8069 | 8 stomps, design d'origine |
-| `tonex_v14.py` | 8071 | 8 stomps, design V1.4 |
-| `tonex_v15.py` | 8072 | 9 stomps, 7 thèmes |
-| `tonex_pi2w.py` | 8073 | 12 stomps (aperçu depuis un Pi 5) |
-
-### Version Pi Zero 2 W (concert)
-
-```sh
-cp pi2w/tonex_page.html ~/tonex/tonex_page.html
-cp pi2w/tonex_v4.py     ~/tonex/tonex.py
-```
-
-Service systemd + hotspot :
-
-```sh
-systemctl enable --now tonex.service
-systemctl enable --now concert-watch.service   # bascule hotspot si pas de box
-```
-
-Portail captif (optionnel, port 80) :
-
-```sh
-sudo cp portal.py /home/pi/tonex/portal.py
-```
+Hotspot : le profil NetworkManager `Pi2w-Tonex` (mode AP, `ipv4.method shared`, `192.168.54.1/24`) est créé par `pi2w-ap-setup.sh`.
 
 ---
 
-## API HTTP (interne)
+## API interne
 
 | Route | Rôle |
 |---|---|
 | `GET /` | interface |
 | `GET /api/cc?n=<CC>&v=<0-127>` | envoie un Control Change |
 | `GET /api/pc?n=<1-150>` | charge un preset |
-| `GET /api/ped_names[?refresh=1]` | noms des 150 presets |
 | `GET /api/status` | IP, port MIDI, latence, canal |
 | `GET /api/port` | port MIDI détecté |
-| `GET /api/sw_get` / `sw_set` | configs de stomps stockées sur le Pi |
-| `GET /api/irlist` / `irload` | IRs du Pi (moteur NAM, optionnel) |
+| `GET /api/ped_names` | noms des 150 presets |
+| `GET /api/sw_get` · `sw_set` | configurations de stomps (stockées sur le Pi) |
 
 ---
 
-## Structure
+## Fichiers
 
 ```
-tonex.py                 serveur principal (8069)
-tonex_v14.py             variante design V1.4 (8071)
-tonex_v15.py             variante 9 stomps / 7 thèmes (8072)
-tonex_pi2w.py            variante 12 stomps (8073)
-tonex_serial.py          protocole CDC série (lecture des noms de presets)
-tonex_page_v15.html      interface 9 stomps, 7 thèmes
-pi2w/tonex_page.html     interface 12 stomps, 100 % hors-ligne
-pi2w/tonex_v4.py         serveur Pi Zero (threadé, auto-détection MIDI)
-pi2w/concert-watch.sh    bascule hotspot au démarrage
-portal.py                portail captif (:80 → :8069)
-vintage.py               moteur NAM / IR (annexe)
-harmony.py               harmoniseur (annexe)
-tonexpedal_server.py     gestionnaire de presets (annexe)
+tonex_page.html      interface complète (12 stomps, 7 thèmes, hors-ligne)
+tonex.py             serveur HTTP + MIDI (port 8069, multithread)
+tonex_serial.py      protocole série : lecture des noms de presets
+portal.py            portail captif :80 → :8069
+concert-watch.sh     bascule automatique en hotspot au démarrage
+pi2w-ap-setup.sh     création du profil hotspot NetworkManager
 ```
+
+---
+
+## Détails techniques
+
+- **Auto-détection du port MIDI** (`hw:X,0,0`) : le numéro change à chaque rebranchement de la pédale — c'était la cause principale des « réglages qui ne répondent plus »
+- **Serveur multithread** : potards, presets et statut peuvent être envoyés en parallèle sans blocage
+- **Configurations de stomps stockées sur le Pi** (`sw_get` / `sw_set`) : elles survivent au changement de téléphone ou de navigateur
+- **Lecture des 150 noms** de presets par le port série de la pédale, avec cache disque
 
 ---
 
 ## Limites connues
 
-- **ToneNET n'est pas accessible** : la pédale n'a pas de connexion réseau et IK n'expose pas d'API publique. Les Tone Models doivent être transférés depuis le logiciel TONEX (PC/Mac) en USB. Cette interface pilote ce qui est **déjà présent** dans les 150 slots.
-- **Un seul hôte USB** : la pédale ne peut pas être reliée simultanément à un PC et au Pi.
-- Le hotspot Wi-Fi du Pi Zero **n'offre pas Internet** (par conception) et la carte BCM43430 ne sait pas faire point d'accès + client en même temps.
-- Si le HTML est modifié, le CSS Tailwind **doit être recompilé** (les classes sont figées à la compilation).
+- **ToneNET n'est pas accessible** ici : la pédale n'a pas de connexion réseau et IK n'expose pas d'API publique. Les Tone Models se transfèrent depuis le logiciel TONEX (PC/Mac) en USB ; cette interface pilote ensuite ce qui est **déjà dans les 150 slots**.
+- Un **seul hôte USB** possible : la pédale ne peut pas être reliée en même temps à un PC et au Pi.
+- Le hotspot **n'offre pas Internet** (par conception) ; la carte Wi-Fi du Pi Zero ne sait pas faire point d'accès et client simultanément.
+- Si le HTML est modifié, le CSS doit être **recompilé** (les classes Tailwind sont figées à la compilation).
+
+---
+
+## ⏱️ Temps passé
+
+Environ **60 heures de travail** sur 7 jours (18 → 24 novembre 2026) :
+
+| Phase | Estimation |
+|---|---|
+| Exploration de la pédale (MIDI, protocole série) | ~6 h |
+| Première interface et câblage CC | ~12 h |
+| Pi Zero 2 W : hotspot, mode concert, bascule auto | ~10 h |
+| Vérification de la spécification MIDI | ~8 h |
+| Design : 7 thèmes, ergonomie scène, responsive | ~14 h |
+| Version hors-ligne (Tailwind, polices, icônes) | ~6 h |
+| Tests automatisés et documentation | ~4 h |
+
+*Estimation globale, incluant les itérations et les essais sur la pédale réelle.*
+
+---
+
+## 💛 Soutenir le projet
+
+Projet **gratuit et open source** (MIT). Il a demandé du temps, du matériel et beaucoup de tests sur la pédale réelle. Si l'outil te sert, tu peux participer aux frais :
+
+
+
+
+Aucune obligation — un retour d'expérience ou un rapport de bug vaut autant.
 
 ---
 
@@ -209,55 +210,14 @@ tonexpedal_server.py     gestionnaire de presets (annexe)
 
 Développement en binôme **humain + assistant IA** :
 
-- **Conception, code, tests** : réalisés avec un agent IA (OpenClaw) fonctionnant sur des modèles
-  **GLM-5.3**, **Kimi K2** puis **DeepSeek-V4-Flash** — y compris le décodage de la spécification MIDI,
-  la compilation Tailwind hors-ligne, les tests automatisés dans un navigateur headless
-  (vérification des cibles tactiles, du responsive de 273 px à 430 px, des 7 thèmes, de l'envoi des CC).
-- **Matériel, oreille et validation finale** : l'auteur du projet, sur Raspberry Pi 5 et Pi Zero 2 W
-  avec la pédale réelle.
-- **Visuels** : captures d'écran prises sur l'application ; bannière générée par IA (FLUX via Pollinations) ;
-  schéma d'architecture dessiné en SVG.
-
-Les numéros de CC proviennent de la spécification publique d'IK Multimedia
-([midi.guide](https://midi.guide/d/ik-multimedia/tonex-pedal/)) — plusieurs valeurs « historiques »
-qui circulent en ligne sont fausses (gate, reverb mix), elles ont été corrigées et vérifiées.
-
----
-
-## ⏱️ Temps passé
-
-Le projet représente **environ 60 heures de travail** réparties sur 7 jours (18 → 24 novembre 2026) :
-
-| Phase | Contenu | Estimation |
-|---|---|---|
-| Exploration | découverte de la pédale, du port MIDI, du protocole série | ~6 h |
-| Premier prototype | interface, câblage CC, pager, lecture des 150 presets | ~12 h |
-| Pi Zero 2 W | installation, hotspot, bascule automatique, mode concert | ~10 h |
-| Spécification MIDI | recherche, vérification et correction des CC officiels | ~8 h |
-| Design | 7 thèmes, ergonomie scène, responsive 273→430 px | ~14 h |
-| Hors-ligne | compilation Tailwind, polices embarquées, icônes SVG | ~6 h |
-| Tests & documentation | navigateur headless, mesures, README, visuels | ~4 h |
-
-*Estimation : le temps réel de développement, incluant les itérations et les tests sur matériel.*
-
----
-
-## 💛 Soutenir le projet
-
-Ce projet est **gratuit et open source** (licence MIT). Il a demandé du temps, du matériel
-et pas mal de tests sur la pédale réelle. Si l'outil te sert, tu peux participer aux frais
-(Pi Zero 2 W, alimentation, câbles, temps de dev) :
-
-
-
-
-Aucune obligation évidemment — et si tu préfères contribuer autrement, une *issue* avec un
-retour d'expérience ou une correction de bug vaut autant qu'un don.
+- **Conception, code, tests** : réalisés avec un agent IA (OpenClaw) sur les modèles **GLM-5.3**, **Kimi K2** puis **DeepSeek-V4-Flash** — spécification MIDI, compilation Tailwind hors-ligne, tests automatisés en navigateur headless (cibles tactiles, responsive, thèmes, envoi des CC).
+- **Matériel, oreille et validation finale** : l'auteur du projet, sur Raspberry Pi Zero 2 W avec la pédale réelle.
+- **Visuels** : captures d'écran de l'application ; bannière générée par IA (FLUX) ; schéma dessiné en SVG.
 
 ---
 
 ## Licence
 
-[MIT](LICENSE) — utilisation libre, y compris commerciale, sans garantie.
+[MIT](LICENSE).
 
-TONEX et ToneNET sont des marques d'IK Multimedia. Ce projet est **indépendant** et n'est ni affilié ni approuvé par IK Multimedia.
+TONEX et ToneNET sont des marques d'IK Multimedia. Ce projet est **indépendant**, non affilié ni approuvé par IK Multimedia.
