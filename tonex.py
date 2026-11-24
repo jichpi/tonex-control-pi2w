@@ -43,7 +43,15 @@ def midi_send(b):
         except Exception as e:
             return f"ERR {e}"
 
-def pc(n): return midi_send([0xC0, max(0, min(99, int(n) - 1))])
+def pc(n):
+    """Program Change avec sélection de banque : la pédale a 150 presets.
+    Banque 0 (CC0=0) : presets 1-129 (PC 0-128) ; banque 1 (CC0=1) : presets 130-150 (PC 0-20)."""
+    n = max(1, min(150, int(n)))
+    if n <= 129:
+        midi_send([0xB0, 0x00, 0])
+        return midi_send([0xC0, n - 1])
+    midi_send([0xB0, 0x00, 1])
+    return midi_send([0xC0, n - 130])
 def cc_on(c, v): return midi_send([0xB0, c, max(0, min(127, int(v)))])
 
 

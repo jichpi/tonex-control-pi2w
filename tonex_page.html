@@ -1945,7 +1945,7 @@ html[data-tonex-theme="studio-white"] .rotary-encoder .knob-center { border-colo
 <span class="font-label-caps text-[8px] text-on-surface-variant leading-none">SLOT</span>
 <div class="flex items-baseline gap-0.5">
 <span class="font-value-display-md text-value-display-md text-primary font-bold" id="model-slot-num">42</span>
-<span class="font-label-sm text-[10px] text-on-surface-variant">/ 99</span>
+<span class="font-label-sm text-[10px] text-on-surface-variant">/ 150</span>
 </div>
 </div>
 <button class="w-9 h-9 rounded bg-surface-container-high active:bg-surface-container-highest flex items-center justify-center text-on-surface transition-colors" id="btn-next-model" title="Next Preset">
@@ -2871,7 +2871,7 @@ function currentSlot(){const v=parseInt(slotEl.textContent);return isNaN(v)?0:v;
 if(loadBtn&&slotEl){
   loadBtn.addEventListener('click',()=>{
     const n=currentSlot();
-    if(n>=1&&(n<=99)){pc(n);updateModelName(n,true);toast('Capture '+n+' chargée ✓');}
+    if(n>=1&&(n<=150)){pc(n);updateModelName(n,true);toast('Capture '+n+' chargée ✓');}
   });
 }
 /* names loaded (async) or assigned -> refresh displayed name if slot set */
@@ -3008,7 +3008,7 @@ ov.innerHTML=`
     </span>
   </div>
   <div style="display:flex;gap:8px;margin-bottom:10px">
-    <input id="np-num" type="number" min="1" max="99" value="1" style="width:80px;background:rgb(var(--tx-surface-container-high));border:1px solid rgb(var(--tx-outline-variant));color:rgb(var(--tx-on-surface));border-radius:8px;padding:8px;text-align:center;font:700 18px 'JetBrains Mono',monospace">
+    <input id="np-num" type="number" min="1" max="150" value="1" style="width:80px;background:rgb(var(--tx-surface-container-high));border:1px solid rgb(var(--tx-outline-variant));color:rgb(var(--tx-on-surface));border-radius:8px;padding:8px;text-align:center;font:700 18px 'JetBrains Mono',monospace">
     <button id="np-go" style="flex:1;background:rgb(var(--tx-primary-container));color:rgb(var(--tx-on-primary-container));border:none;border-radius:8px;font:700 12px 'JetBrains Mono',monospace;cursor:pointer">CHARGER MAINTENANT</button>
   </div>
   <input id="np-name" type="text" placeholder="Nom affiché (optionnel)" maxlength="17" style="width:100%;background:rgb(var(--tx-surface-container-high));border:1px solid rgb(var(--tx-outline-variant));color:rgb(var(--tx-on-surface));border-radius:8px;padding:8px;font:12px 'JetBrains Mono',monospace;margin-bottom:10px">
@@ -3101,7 +3101,7 @@ document.getElementById('np-go').addEventListener('click',async()=>{
 });
 function buildGrid(sel){
   const g=document.getElementById('np-grid');g.innerHTML='';
-  for(let i=1;i<=99;i++){
+  for(let i=1;i<=150;i++){
     const b=document.createElement('button');
     b.textContent=i;b.dataset.n=i;
     b.style.cssText='background:'+(i===sel?'rgb(var(--tx-primary-container))':'rgb(var(--tx-surface-container-high))')+';color:'+(i===sel?'rgb(var(--tx-on-primary-container))':'rgb(var(--tx-on-surface))')+';border:none;border-radius:6px;padding:6px 0;font:600 11px "JetBrains Mono",monospace;cursor:pointer';
@@ -3301,7 +3301,7 @@ btn.addEventListener('click',()=>{
   if(!snap.num){
     const s=document.getElementById('model-slot-num');
     const cur=s?parseInt(s.textContent):0;
-    if(cur>=1&&cur<=99){snap.num=cur;}
+    if(cur>=1&&cur<=150){snap.num=cur;}
     else{window.__nonolToast&&window.__nonolToast('Charge une capture d\'abord (LOAD)');return;}
   }
   store[k]=snap;
