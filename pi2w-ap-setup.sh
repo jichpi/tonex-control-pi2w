@@ -3,7 +3,24 @@
 set -e
 
 CONF=/etc/hostapd/hostapd-uap0.conf
-cat > $CONF <<'EOF'
+
+# Mot de passe du hotspot :
+# 1. variable d'environnement TONEX_AP_PASS si définie
+# 2. sinon question interactive (8 caractères minimum)
+# 3. sinon mot de passe par défaut
+DEFAULT_PASS="tonex2026"
+AP_PASS="${TONEX_AP_PASS:-}"
+if [ -z "$AP_PASS" ] && [ -t 0 ]; then
+  read -r -s -p "Mot de passe Wi-Fi du hotspot Pi2w-Tonex [défaut : $DEFAULT_PASS] : " AP_PASS
+  echo
+fi
+AP_PASS="${AP_PASS:-$DEFAULT_PASS}"
+if [ "${#AP_PASS}" -lt 8 ]; then
+  echo "Erreur : le mot de passe Wi-Fi doit faire au moins 8 caractères." >&2
+  exit 1
+fi
+
+cat > $CONF <<EOF
 interface=uap0
 driver=nl80211
 ssid=Pi2w-Tonex
@@ -12,7 +29,7 @@ wmm_enabled=0
 macaddr_acl=0
 auth_algs=1
 wpa=2
-wpa_passphrase=tonex2026
+wpa_passphrase=$AP_PASS
 wpa_key_mgmt=WPA-PSK
 rsn_pairwise=CCMP
 EOF

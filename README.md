@@ -156,6 +156,13 @@ sudo systemctl enable --now tonex-portal.service
 
 Hotspot : le profil NetworkManager `Pi2w-Tonex` (mode AP, `ipv4.method shared`, `192.168.54.1/24`) est créé par `pi2w-ap-setup.sh`.
 
+```sh
+sudo ./pi2w-ap-setup.sh
+# demande le mot de passe Wi-Fi du hotspot (8 caractères min., Entrée = défaut)
+```
+
+Le mot de passe peut aussi être passé sans interaction : `TONEX_AP_PASS='monpass' sudo -E ./pi2w-ap-setup.sh`.
+
 ---
 
 ## API interne
